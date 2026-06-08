@@ -236,6 +236,7 @@ end)
 
 ---------------------------------------
 -- Feature: Auto-Collect (0.1s Loop) --
+-- Strictly grabs Green and Blue orbs; Red orbs are completely avoided.
 ---------------------------------------
 task.spawn(function()
     while true do
@@ -259,6 +260,43 @@ task.spawn(function()
                 end
             end)
         end
+    end
+end)
+
+---------------------------------------
+-- Feature: Red Orb Avoidance Loop ----
+-- Locates red parts/TouchInterests and moves/disables them on client
+---------------------------------------
+task.spawn(function()
+    while true do
+        task.wait(0.5) -- Scan every 0.5 seconds for newly spawned orbs
+        pcall(function()
+            for _, desc in ipairs(workspace:GetDescendants()) do
+                if desc:IsA("BasePart") then
+                    local nameLower = string.lower(desc.Name)
+                    local isRed = false
+                    
+                    -- Detect red color or name
+                    if string.find(nameLower, "red") then
+                        isRed = true
+                    elseif desc.Color.R > 0.7 and desc.Color.G < 0.3 and desc.Color.B < 0.3 then
+                        isRed = true
+                    end
+                    
+                    if isRed then
+                        -- Remove TouchInterest so character doesn't fire touches
+                        local touchInterest = desc:FindFirstChildWhichIsA("TouchTransmitter")
+                        if touchInterest then
+                            touchInterest:Destroy()
+                        end
+                        -- Teleport away, make non-collidable, and hide
+                        desc.CanCollide = false
+                        desc.Transparency = 1
+                        desc.Position = Vector3.new(0, -99999, 0)
+                    end
+                end
+            end
+        end)
     end
 end)
 
